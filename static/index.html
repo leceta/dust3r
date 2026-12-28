@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>MASt3R Studio</title>
+  <link rel="icon" href="/static/mark.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="/static/style.css">
+  <script type="module" src="/static/app.js"></script>
+</head>
+<body>
+  <header>
+    <h1><img src="/static/mark.svg" alt="" width="31" height="31">MASt3R <span>Studio</span></h1>
+    <span class="local"><i></i>Local workspace</span>
+    <a id="download" class="button" aria-disabled="true" download="export.zip">
+      <svg><use href="/static/icons.svg#download"/></svg>Export COLMAP
+    </a>
+  </header>
+  <main>
+    <aside>
+      <div class="scroll">
+        <section>
+          <div class="row">
+            <h2>Photos <span id="count">0</span></h2>
+            <button id="clear" class="link" hidden>Clear all</button>
+          </div>
+          <input type="file" id="files" accept=".jpeg,.jpg,.png,.tiff,.tif,.webp" multiple hidden>
+          <button id="drop">
+            <svg><use href="/static/icons.svg#add"/></svg>
+            <strong>Drop photos or <span>browse</span></strong>
+            <small>JPG, PNG, WebP or TIFF</small>
+          </button>
+          <p id="file-error" role="alert" hidden></p>
+          <ul id="photos" aria-label="Input photos"></ul>
+          <p id="hint">Use 2–400 overlapping views. Start with six photos taken from different positions.</p>
+        </section>
+        <section>
+          <h2>Reconstruction</h2>
+          <fieldset id="controls">
+            <div class="field">
+              <label for="quality">Detail quality</label>
+              <button class="help" aria-label="About detail quality" aria-describedby="quality-tip">?</button>
+              <span role="tooltip" id="quality-tip">Draft is faster. Standard uses the original settings. High samples four times as many locations for matching and depth refinement. It can recover finer details but takes more time and memory. All modes use 512 px inputs.</span>
+              <select id="quality">
+                <option value="draft">Draft</option>
+                <option value="standard" selected>Standard</option>
+                <option value="high">High</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="graph">Image pairs</label>
+              <button class="help" aria-label="About image pairs" aria-describedby="pair-tip">?</button>
+              <span role="tooltip" id="pair-tip">All pairs compares every photo with every other one. Sequential compares nearby photos in the list. Use it for an ordered walk along a façade. Sequential + revisits also links distant photos of the same place, for walks that turn corners or pass twice. It takes about twice as long.</span>
+              <select id="graph">
+                <option value="complete">All pairs</option>
+                <option value="sequential">Sequential</option>
+                <option value="revisits">Sequential + revisits</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="device">Compute</label>
+              <button class="help" aria-label="About compute" aria-describedby="device-tip">?</button>
+              <span role="tooltip" id="device-tip">Auto uses an available NVIDIA GPU for inference. Choose CPU only to conserve GPU memory. CPU processing can take longer.</span>
+              <select id="device">
+                <option value="auto">Auto</option>
+                <option value="cpu">CPU only</option>
+              </select>
+            </div>
+            <div class="field">
+              <label for="share">Share intrinsics</label>
+              <button class="help" aria-label="About sharing intrinsics" aria-describedby="share-tip">?</button>
+              <span role="tooltip" id="share-tip">Estimate one calibration for photos with matching dimensions and lens metadata. Turn this off if you used different zoom levels or cameras and the metadata is missing.</span>
+              <input type="checkbox" role="switch" id="share" checked>
+            </div>
+          </fieldset>
+        </section>
+      </div>
+      <div class="actions">
+        <button id="run" class="button primary" disabled><svg><use href="/static/icons.svg#run"/></svg>Reconstruct</button>
+        <button id="cancel" class="button" hidden>Cancel reconstruction</button>
+        <button id="new" class="button" hidden><svg><use href="/static/icons.svg#add"/></svg>New reconstruction</button>
+      </div>
+    </aside>
+    <article>
+      <div id="view">
+        <div id="scene" tabindex="0" role="region" aria-label="3D point cloud. Drag or use arrows to rotate, Shift and drag to pan, scroll or press plus and minus to zoom. Press F to fit.">
+          <canvas id="grid"></canvas><canvas id="cloud"></canvas><canvas id="overlay"></canvas>
+        </div>
+        <div class="view-label">
+          <svg><use href="/static/icons.svg#box"/></svg>
+          <span id="layer">3D viewer</span>
+          <select id="component" aria-label="Model" hidden></select>
+        </div>
+        <div id="welcome">
+          <img src="/static/blueprint.svg" width="246" height="154" alt="">
+          <h2 id="welcome-title">Build a 3D model</h2>
+          <p id="welcome-text">Add overlapping photos to get started.</p>
+        </div>
+        <div id="tools" hidden>
+          <button id="fit" title="Fit model (F)" aria-label="Fit model"><svg><use href="/static/icons.svg#fit"/></svg></button>
+          <button id="cameras" title="Camera positions" aria-label="Camera positions" aria-pressed="true"><svg><use href="/static/icons.svg#camera"/></svg></button>
+          <button id="floor" title="Reference grid" aria-label="Reference grid" aria-pressed="true"><svg><use href="/static/icons.svg#grid"/></svg></button>
+          <label for="size">Point size</label>
+          <input id="size" type="range" min="1" max="9" value="3">
+        </div>
+        <div id="gestures" hidden>Drag to orbit <b>·</b> Right-drag to pan <b>·</b> Scroll to zoom</div>
+        <div id="stats" hidden></div>
+      </div>
+      <footer>
+        <div class="row">
+          <span id="state">Idle</span>
+          <span id="message" role="status">Waiting for photos</span>
+          <button id="retry" class="link" hidden>Retry</button>
+          <span id="percent"></span>
+        </div>
+        <progress value="0" max="1" aria-label="Reconstruction progress"></progress>
+      </footer>
+    </article>
+  </main>
+  <template id="photo">
+    <li>
+      <div class="thumb"><svg><use href="/static/icons.svg#photo"/></svg></div>
+      <span class="name"></span>
+      <div class="edit">
+        <button class="up" title="Move up"><svg><use href="/static/icons.svg#up"/></svg></button>
+        <button class="down" title="Move down"><svg><use href="/static/icons.svg#down"/></svg></button>
+        <button class="remove" title="Remove"><svg><use href="/static/icons.svg#close"/></svg></button>
+      </div>
+    </li>
+  </template>
+</body>
+</html>

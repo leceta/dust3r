@@ -1,0 +1,10 @@
+.venv/
+.uv-cache/
+vendor/
+*.pth
+*.zip
+__pycache__/
+.pytest_cache/
+runs/
+scratch/
+*.log
